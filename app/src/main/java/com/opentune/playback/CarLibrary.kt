@@ -79,7 +79,7 @@ class CarLibrary(private val context: Context) {
             parentId == RADIO -> songs(RADIO, radioStations().map { it.toSong() })
             parentId.startsWith(PLAYLIST) -> {
                 val playlist = LibraryStore.playlists.value.firstOrNull { it.id == parentId.removePrefix(PLAYLIST) }
-                songs(parentId, playlist?.songs.orEmpty().map { it.toSong() })
+                songs(parentId, playlist?.ordered.orEmpty().map { it.toSong() })
             }
             parentId.startsWith(COLLECTION) ->
                 songs(parentId, MusicRepository.collection(parentId.removePrefix(COLLECTION)).songs)

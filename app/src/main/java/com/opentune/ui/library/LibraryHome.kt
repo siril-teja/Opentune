@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.SwapVert
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -632,7 +633,12 @@ fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, actions: Song
         return
     }
     // Tagged with the playlist, so smart shuffle can offer to keep a song it mixed in.
-    val songs = remember(playlist) { playlist.songs.map { it.toSong().copy(playbackSourceId = playlist.id) } }
+    // Reversed, the last song comes first, here and when it plays.
+    val songs = remember(playlist) {
+        playlist.ordered.map { it.toSong().copy(playbackSourceId = playlist.id) }
+    }
+    /** The playlist's own position of the song shown at [shown]. */
+    fun storedIndex(shown: Int) = if (playlist.reversed) songs.lastIndex - shown else shown
     val online = signedIn && playlist.synced
     if (renaming) NameDialog("Rename playlist", playlist.name, onDismiss = { renaming = false }) { LibraryStore.renamePlaylist(id, it); renaming = false }
     if (deleting) {
@@ -726,6 +732,10 @@ fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, actions: Song
                 Column {
                     PageHeader(playlist.name, onBack = onBack, actions = {
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            GlassIconButton(Icons.Rounded.SwapVert, if (playlist.reversed) "Back to first song first" else "Reverse: last song first", {
+                                LibraryStore.setReversed(id, !playlist.reversed)
+                                android.widget.Toast.makeText(context, if (playlist.reversed) "First song first" else "Last song first", android.widget.Toast.LENGTH_SHORT).show()
+                            })
                             GlassIconButton(Icons.Rounded.Edit, "Rename", { renaming = true })
                             GlassIconButton(Icons.Rounded.DeleteOutline, "Delete", { deleting = true })
                         }
@@ -768,7 +778,7 @@ fun LocalPlaylistScreen(id: String, contentPadding: PaddingValues, actions: Song
                 onPlayNext = { actions.playNext(song) },
                 onAddToQueue = { actions.addToQueue(song) },
                 trailing = {
-                    IconButton(onClick = { LibraryStore.removeFromPlaylist(id, i) }) { Icon(Icons.Rounded.Close, "Remove from playlist") }
+                    IconButton(onClick = { LibraryStore.removeFromPlaylist(id, storedIndex(i)) }) { Icon(Icons.Rounded.Close, "Remove from playlist") }
                 },
             )
         }
