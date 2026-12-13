@@ -67,9 +67,14 @@ data class LocalPlaylist(
     val privacy: PlaylistPrivacy? = null,
     /** The account (its email) the copy on YouTube Music was made in; null when not known. */
     val account: String? = null,
+    /** Shown and played last song first. Only on this phone: the copy on YouTube Music keeps its order. */
+    val reversed: Boolean = false,
 ) {
     /** Kept in step with YouTube Music, or waiting for its copy to be made there. */
     val synced: Boolean get() = remoteId != null || privacy != null
+
+    /** The songs in the order they're shown and played: [songs], or the other way round when [reversed]. */
+    val ordered: List<SongRef> get() = if (reversed) songs.asReversed() else songs
 }
 
 /** An album or playlist from YouTube Music saved to the library with its heart. */
@@ -312,6 +317,9 @@ object LibraryStore {
     }
 
     @Synchronized
+    /** Shows and plays playlist [id] last song first, or back the way it was. */
+    fun setReversed(id: String, reversed: Boolean) = editPlaylist(id) { it.copy(reversed = reversed) }
+
     /** Puts the playlists [ids] at the top, in that order; the rest keep theirs. */
     internal fun putFirst(ids: List<String>) = update { d ->
         val first = ids.mapNotNull { id -> d.playlists.firstOrNull { it.id == id } }
